@@ -20,6 +20,55 @@
         .btn-perc { background: #444; color: white; }
         .btn-status { background: var(--dorado); color: black; }
         .btn-link { background: #2196F3; color: white; }
+        .hero {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 20px;
+    background: radial-gradient(circle at center, #1a1a1a 0%, #0a0a0a 100%);
+}
+
+.hero-content h1 {
+    font-size: clamp(3rem, 10vw, 5rem); /* Se ajusta solo al tamaño de pantalla */
+    margin: 0;
+    letter-spacing: 5px;
+}
+
+.hero-content p {
+    color: #888;
+    font-size: clamp(1rem, 4vw, 1.2rem);
+    max-width: 600px;
+    margin: 20px auto;
+}
+
+.btn-gold-main {
+    background: var(--dorado);
+    color: black;
+    padding: 15px 40px;
+    text-decoration: none;
+    font-weight: bold;
+    border-radius: 50px; /* Estilo moderno redondeado */
+    display: inline-block;
+    transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.btn-gold-main:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+}
+
+/* AJUSTES PARA MÓVIL EXTREMO */
+@media (max-width: 480px) {
+    .hero-content p {
+        font-size: 0.9rem;
+    }
+    .btn-gold-main {
+        padding: 12px 30px;
+        width: 80%;
+    }
+}
         .ticket-card { background: #222; padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid var(--rojo); }
         .notification-toast { position: fixed; top: 20px; right: 20px; background: var(--dorado); color: black; padding: 15px 25px; border-radius: 8px; font-weight: bold; display: none; z-index: 2000; }
     </style>
