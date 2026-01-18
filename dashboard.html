@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Elite Dashboard | DKS-Dev</title>
+    <style>
+        :root { --dorado: #d4af37; --bg: #0a0a0a; --rojo: #ff4444; }
+        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; padding: 15px 8%; background: #000; border-bottom: 1px solid #222; position: sticky; top: 0; z-index: 1000; }
+        .main-content { padding: 40px 8%; }
+        .project-card { background: #151515; border-left: 5px solid var(--dorado); padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .progress-bar { background: #333; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 10px; }
+        .progress-fill { background: var(--dorado); height: 100%; transition: width 0.8s ease; }
+        .btn-gold { background: var(--dorado); color: black; border: none; padding: 12px 25px; border-radius: 5px; cursor: pointer; font-weight: bold; text-decoration: none; display: inline-block; transition: 0.3s; }
+        .btn-gold:hover { transform: scale(1.05); filter: brightness(1.2); }
+        .admin-panel { background: #111; border: 2px solid var(--rojo); padding: 25px; border-radius: 15px; margin-top: 40px; }
+        table { width: 100%; border-collapse: collapse; color: white; margin-top: 20px; }
+        th, td { padding: 15px; border-bottom: 1px solid #222; text-align: left; }
+        .btn-admin { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin: 2px; font-size: 0.75rem; transition: 0.2s; }
+        .btn-perc { background: #444; color: white; }
+        .btn-status { background: var(--dorado); color: black; }
+        .btn-link { background: #2196F3; color: white; }
+        .ticket-card { background: #222; padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid var(--rojo); }
+        .notification-toast { position: fixed; top: 20px; right: 20px; background: var(--dorado); color: black; padding: 15px 25px; border-radius: 8px; font-weight: bold; display: none; z-index: 2000; }
+    </style>
+</head>
+<body>
+
+    <div id="notifToast" class="notification-toast">Sistema DKS Online</div>
+
+    <nav class="navbar">
+        <div class="logo" id="mainLogo">DKS<span style="color:var(--dorado)">.PRO</span></div>
+        <button id="logoutBtn" class="btn-gold" style="padding: 8px 15px;">Cerrar Sesión</button>
+    </nav>
+
+    <div class="main-content" id="dashboardContent">
+        <h1 id="welcomeTitle">Verificando Credenciales...</h1>
+        <p id="planStatus" style="color: var(--dorado); font-weight: bold;"></p>
+
+        <div id="projectSection"></div>
+
+        <div id="ticketSection" class="ticket-card" style="border-left-color: var(--dorado); background: #1a1a1a; display: none;">
+            <h3>Centro de Soporte</h3>
+            <textarea id="ticketMsg" placeholder="¿Qué cambios necesitas en tu sistema?" style="width: 100%; background: #000; border: 1px solid #333; color: white; padding: 10px; border-radius: 5px; min-height: 80px; box-sizing: border-box;"></textarea>
+            <button id="sendTicket" class="btn-gold" style="width: 100%; margin-top: 10px;">Enviar Requerimiento</button>
+        </div>
+
+        <div id="adminSection" style="display: none;" class="admin-panel">
+            <h2 style="color: var(--rojo); margin-top: 0;">ESTACIÓN DE MANDO JOSUÉ</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Estado</th>
+                        <th>Avance</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody"></tbody>
+            </table>
+
+            <div style="margin-top: 30px;">
+                <h3 style="color: var(--dorado);">TICKETS ACTIVOS</h3>
+                <div id="ticketsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { auth, db } from './auth.js';
+        import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc, getDocs, collection, updateDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const docRef = doc(db, "usuarios", user.uid);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+
+                    // --- LOGICA DE REDIRECCIÓN POR ROL ---
+                    if (data.rol === 'admin') {
+                        // MODO ADMIN: Josué tiene acceso total siempre
+                        document.getElementById('welcomeTitle').innerHTML = `Bienvenido, <span style="color:var(--dorado)">ADMIN JOSUÉ</span>`;
+                        document.getElementById('planStatus').innerText = "RANGO: ESTACIÓN MAESTRA";
+                        document.getElementById('adminSection').style.display = 'block';
+                        document.getElementById('ticketSection').style.display = 'none';
+                        cargarGestionAdmin();
+                    } else {
+                        // MODO CLIENTE: Verificamos pago
+                        if (data.estado === 'inactivo') {
+                            mostrarBloqueo(data.plan);
+                        } else {
+                            document.getElementById('welcomeTitle').innerHTML = `Bienvenido, <span style="color:var(--dorado)">${data.email}</span>`;
+                            document.getElementById('planStatus').innerText = "PLAN: " + data.plan;
+                            document.getElementById('ticketSection').style.display = 'block';
+                            renderProyectoCliente(data);
+                        }
+                    }
+                }
+            } else { window.location.href = "login.html"; }
+        });
+
+        function mostrarBloqueo(nombrePlan) {
+            document.body.innerHTML = `
+                <div style="height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #000; color: white; text-align: center; padding: 20px; font-family: 'Segoe UI', sans-serif;">
+                    <div style="font-size: 3rem; font-weight: bold; color: var(--dorado); margin-bottom: 20px;">DKS<span style="color:white">.PRO</span></div>
+                    <h1 style="border-top: 1px solid #333; padding-top: 20px;">Mantenimiento de Membresía Requerido</h1>
+                    <p style="color: #888; max-width: 400px; line-height: 1.6;">
+                        Para seguir disfrutando de la infraestructura tecnológica de <b>DKS-DEV</b>, 
+                        es necesario completar el pago pendiente de tu plan <span style="color: var(--dorado)">${nombrePlan}</span>.
+                    </p>
+                    <div style="margin-top: 30px; padding: 20px; border: 1px dashed var(--dorado); border-radius: 10px;">
+                        <p style="margin: 0; font-size: 0.9rem;">Por favor, contacta a <b>Josué</b> para reactivar tu acceso de élite.</p>
+                    </div>
+                    <button onclick="location.reload()" style="margin-top: 30px; background: var(--dorado); border: none; color: black; font-weight: bold; cursor: pointer; padding: 12px 25px; border-radius: 5px;">Reintentar después del pago</button>
+                    <button id="btnSalir" style="margin-top: 15px; background: none; border: 1px solid #444; color: #444; cursor: pointer; padding: 8px 15px; border-radius: 5px;">Cerrar Sesión</button>
+                </div>`;
+            document.getElementById('btnSalir').onclick = () => signOut(auth).then(() => location.reload());
+        }
+
+        function renderProyectoCliente(data) {
+            const container = document.getElementById('projectSection');
+            const porcentaje = data.proyectoAvance || 0;
+            const esActivo = data.estado === 'activo';
+            const link = data.linkProyecto || '#';
+
+            const botonHTML = (porcentaje === 100 && esActivo) 
+                ? `<a href="${link}" target="_blank" class="btn-gold">ABRIR MI SISTEMA</a>`
+                : `<button disabled class="btn-gold" style="opacity:0.5;">SISTEMA EN DESARROLLO / PAGO PENDIENTE</button>`;
+
+            container.innerHTML = `
+                <div class="project-card">
+                    <h2>${data.proyectoNombre || "Tu Proyecto DKS"}</h2>
+                    <div class="progress-bar"><div class="progress-fill" style="width: ${porcentaje}%"></div></div>
+                    <p style="text-align:right;">${porcentaje}% Completado</p>
+                    <div style="text-align:center; margin-top:20px;">${botonHTML}</div>
+                </div>`;
+        }
+
+        async function cargarGestionAdmin() {
+            const snap = await getDocs(collection(db, "usuarios"));
+            const tbody = document.getElementById('userTableBody');
+            tbody.innerHTML = "";
+            snap.forEach(d => {
+                const u = d.data(); if(u.rol === 'admin') return;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${u.email}</td>
+                        <td style="color:${u.estado === 'activo' ? '#0f0' : '#f00'}">${u.estado.toUpperCase()}</td>
+                        <td>${u.proyectoAvance || 0}%</td>
+                        <td>
+                            <button onclick="editarAvance('${d.id}')" class="btn-admin btn-perc">%</button>
+                            <button onclick="suspender('${d.id}', '${u.estado}')" class="btn-admin btn-status">STATUS</button>
+                            <button onclick="setLink('${d.id}')" class="btn-admin btn-link">LINK</button>
+                        </td>
+                    </tr>`;
+            });
+            
+            const tSnap = await getDocs(collection(db, "tickets"));
+            const tList = document.getElementById('ticketsList');
+            tList.innerHTML = "";
+            tSnap.forEach(tDoc => {
+                const t = tDoc.data();
+                tList.innerHTML += `<div class="ticket-card"><small>${t.de}</small><p>${t.mensaje}</p></div>`;
+            });
+        }
+
+        window.editarAvance = async (id) => {
+            const num = prompt("Nuevo % (0-100):");
+            if(num !== null) { await updateDoc(doc(db, "usuarios", id), { proyectoAvance: parseInt(num) }); location.reload(); }
+        };
+
+        window.suspender = async (id, est) => {
+            await updateDoc(doc(db, "usuarios", id), { estado: est === 'activo' ? 'inactivo' : 'activo' });
+            location.reload();
+        };
+
+        window.setLink = async (id) => {
+            const url = prompt("URL del sistema finalizado:");
+            if(url) { await updateDoc(doc(db, "usuarios", id), { linkProyecto: url }); alert("Link actualizado"); }
+        };
+
+        document.getElementById('sendTicket').onclick = async () => {
+            const msg = document.getElementById('ticketMsg').value;
+            if(!msg) return;
+            await addDoc(collection(db, "tickets"), { de: auth.currentUser.email, mensaje: msg, fecha: serverTimestamp() });
+            alert("Ticket enviado a Josué"); document.getElementById('ticketMsg').value = "";
+        };
+
+        document.getElementById('logoutBtn').onclick = () => signOut(auth).then(() => window.location.href = "login.html");
+    </script>
+</body>
+</html>

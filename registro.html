@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registro | DKS-Dev</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container">
+        <div class="auth-card">
+            <h2 class="gold-text">Crear Cuenta Elite</h2>
+            <form id="registroForm">
+                <input type="email" id="email" placeholder="Correo Electrónico" required>
+                <input type="password" id="password" placeholder="Contraseña (6+ caracteres)" required>
+                <select id="planSelector">
+                    <option value="Starter">Plan Starter - L. 5,000</option>
+                    <option value="Business Gold">Plan Business Gold - L. 15,000</option>
+                    <option value="Elite Centurion">Plan Elite Centurion - L. 50,000</option>
+                </select>
+                <button type="submit" class="btn-gold" style="width:100%">Registrarme</button>
+            </form>
+            <p style="margin-top:20px">¿Ya tienes cuenta? <a href="login.html" class="gold-text">Log In</a></p>
+        </div>
+    </div>
+
+    <script type="module">
+    // 1. IMPORTANTE: Agregamos 'db' a la importación
+    import { auth, db } from './auth.js'; 
+    
+    // 2. IMPORTANTE: Agregamos las funciones de Firestore que faltaban
+    import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const registroForm = document.getElementById('registroForm');
+
+    registroForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const plan = document.getElementById('planSelector').value;
+
+        console.log("Iniciando proceso para:", email);
+
+        try {
+            // A. CREAR USUARIO EN AUTHENTICATION
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+            console.log("Usuario creado con UID:", user.uid);
+
+            // B. CREAR FICHA EN FIRESTORE
+            // Usamos 'db' (que viene de auth.js) y las funciones doc/setDoc
+            await setDoc(doc(db, "usuarios", user.uid), {
+                email: email,
+                plan: plan,
+                estado: "activo",
+                fechaRegistro: new Date().toISOString()
+            });
+
+            console.log("¡Ficha creada con éxito en Firestore!");
+            
+            // Guardamos localmente solo por si acaso y redirigimos
+            localStorage.setItem('selectedPlan', plan);
+            window.location.href = "dashboard.html";
+
+        } catch (error) {
+            console.error("Error en el proceso:", error.code);
+            alert("Error: " + error.message);
+        }
+    });
+</script>
+</body>
+</html>

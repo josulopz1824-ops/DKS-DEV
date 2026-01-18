@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DKS-Dev | Soluciones Digitales de Lujo</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">DKS<span>-Dev</span></div>
+        <div class="nav-links">
+            <a href="#servicios">Servicios</a>
+            <a href="#pricing">Planes</a>
+            <a href="contacto.html">Contacto</a>
+            <a href="login.html" class="btn-login-premium" id="loginBtn">Iniciar Sesión</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="hero-content fade-in">
+            <h1>Elevando tu Presencia <br><span class="gold-text">al Nivel Centurión</span></h1>
+            <p>Desarrollo de Software, SaaS y Estrategia Digital para mentes que apuntan a Forbes.</p>
+            <div class="hero-btns">
+                <a href="registro.html" class="btn-gold">Adquirir Membresía</a>
+                <a href="#pricing" class="btn-outline">Ver Planes</a>
+            </div>
+        </div>
+    </header>
+
+    <section id="pricing" class="pricing-section">
+        <h2 class="gold-text">Planes de Inversión</h2>
+        <div class="pricing-container">
+            <div class="price-card">
+                <h3>Starter</h3>
+                <div class="price">L. 5,000<span>/proy</span></div>
+                <ul>
+                    <li>Landing Page Premium</li>
+                    <li>Soporte 24/7</li>
+                </ul>
+                <a href="registro.html" class="btn-outline">Elegir Bronce</a>
+            </div>
+            <div class="price-card featured">
+                <div class="badge">Recomendado</div>
+                <h3>Business Gold</h3>
+                <div class="price">L. 15,000<span>/proy</span></div>
+                <ul>
+                    <li>Sistema de Usuarios</li>
+                    <li>Base de Datos Firebase</li>
+                </ul>
+                <a href="registro.html" class="btn-gold">Elegir Oro</a>
+            </div>
+            <div class="price-card">
+                <h3>Elite Centurion</h3>
+                <div class="price">L. 50,000<span>+</span></div>
+                <ul>
+                    <li>Software a Medida</li>
+                    <li>Consultoría VIP</li>
+                </ul>
+                <a href="registro.html" class="btn-outline">Elegir Centurion</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>&copy; 2026 DKS-Dev. Todos los derechos reservados.</p>
+    </footer>
+
+<script>
+    function comprarPlan(nombre) {
+        localStorage.setItem('selectedPlan', nombre);
+        window.location.href = "registro.html";
+    }
+</script>
+
+    <script type="module">
+        import { auth } from './auth.js';
+        import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.innerText = "Ir al Dashboard";
+                loginBtn.href = "dashboard.html";
+            }
+        });
+    </script>
+</body>
+</html>
